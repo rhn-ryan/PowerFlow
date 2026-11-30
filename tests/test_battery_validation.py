@@ -37,12 +37,14 @@ def test_preset_validation_with_charge_limit():
         bad_preset2.validate()
 
 
-def test_ui_custom_battery_sync():
+def test_ui_custom_battery_sync(monkeypatch):
     from PySide6.QtWidgets import QApplication
     from tux_armory.ui.app import MainWindow
 
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    monkeypatch.setattr(window.battery, "set_limit", lambda val: None)
+    monkeypatch.setattr(window.battery, "get_limits", lambda: {"end": 80})
 
     # Verify custom limit updates and formats UI
     window._sync_charge_limit_ui(75)
