@@ -402,9 +402,17 @@ class MainWindow(QMainWindow):
         self.charge_limit.addItem("60%", 60)
         self.charge_limit.addItem("80%", 80)
         self.charge_limit.addItem("100%", 100)
-        self.charge_limit.setFixedWidth(100)
-        self.charge_limit.currentTextChanged.connect(self.set_charge_limit)
+        self.charge_limit.addItem("Custom...", "custom")
+        self.charge_limit.setFixedWidth(115)
+        self.charge_limit.activated.connect(self._on_charge_limit_activated)
         battery_layout.addWidget(self.charge_limit)
+
+        self.custom_limit_btn = QPushButton("Custom %")
+        self.custom_limit_btn.setObjectName("secondaryButton")
+        self.custom_limit_btn.setToolTip("Set custom battery charge threshold (20% – 100%)")
+        self.custom_limit_btn.clicked.connect(self.prompt_custom_charge_limit)
+        battery_layout.addWidget(self.custom_limit_btn)
+
         battery_layout.addStretch(1)
         layout.addWidget(battery_card)
 
@@ -648,16 +656,80 @@ class MainWindow(QMainWindow):
         for button in self.gpu_buttons:
             button.setEnabled(gpu)
 
+    def _sync_charge_limit_ui(self, target_val: int | None = None) -> None:
+        if target_val is None:
+            try:
+                limits = self.battery.get_limits()
+                target_val = limits.get("end")
+            except Exception:
+                target_val = None
+        if target_val is None:
+            return
+
+        self.charge_limit.blockSignals(True)
+        for i in reversed(range(self.charge_limit.count())):
+            text = self.charge_limit.itemText(i)
+            data = self.charge_limit.itemData(i)
+            if "(Custom)" in text and data != target_val:
+                self.charge_limit.removeItem(i)
+
+        found_idx = -1
+        for i in range(self.charge_limit.count()):
+            data = self.charge_limit.itemData(i)
+            text = self.charge_limit.itemText(i)
+            if data == target_val or text == f"{target_val}%" or text == f"{target_val}% (Custom)":
+                found_idx = i
+                break
+
+        if found_idx != -1:
+            self.charge_limit.setCurrentIndex(found_idx)
+        else:
+            custom_idx = self.charge_limit.findData("custom")
+            label = f"{target_val}% (Custom)"
+            if custom_idx != -1:
+                self.charge_limit.insertItem(custom_idx, label, target_val)
+                self.charge_limit.setCurrentIndex(custom_idx)
+            else:
+                self.charge_limit.addItem(label, target_val)
+                self.charge_limit.setCurrentIndex(self.charge_limit.count() - 1)
+        self.charge_limit.blockSignals(False)
+
+    def _on_charge_limit_activated(self, index: int) -> None:
+        data = self.charge_limit.itemData(index)
+        if data == "custom" or self.charge_limit.itemText(index) == "Custom...":
+            self.prompt_custom_charge_limit()
+            return
+        val = data if data is not None else self.charge_limit.itemText(index)
+        self.set_charge_limit(val)
+
+    def prompt_custom_charge_limit(self) -> None:
+        current = 80
+        try:
+            val_end = self.battery.get_limits().get("end")
+            if isinstance(val_end, int) and 20 <= val_end <= 100:
+                current = val_end
+        except Exception:
+            current = 80
+
+        val, ok = QInputDialog.getInt(
+            self,
+            "Custom Battery Charge Limit",
+            "Set custom charge limit percentage (20% – 100%):",
+            current,
+            20,
+            100,
+            1,
+        )
+        if ok:
+            self.set_charge_limit(val)
+        else:
+            self._sync_charge_limit_ui()
+
     def _telemetry_status(self, reading=None) -> str:
         try:
             limits = self.battery.get_limits()
             end_val = limits.get("end")
-            self.charge_limit.blockSignals(True)
-            for i in range(self.charge_limit.count()):
-                if self.charge_limit.itemData(i) == end_val or self.charge_limit.itemText(i).startswith(str(end_val)):
-                    self.charge_limit.setCurrentIndex(i)
-                    break
-            self.charge_limit.blockSignals(False)
+            self._sync_charge_limit_ui(end_val)
             battery_text = f"<b>Battery threshold:</b> {end_val}%"
         except BackendError:
             battery_text = "<b>Battery threshold:</b> unavailable"
@@ -670,13 +742,21 @@ class MainWindow(QMainWindow):
         fan_text = "<b>Fans:</b> " + (", ".join(f"{f.name} {f.rpm} RPM" for f in fans) if fans else "unavailable")
         return f"{battery_text} &nbsp;&nbsp;|&nbsp;&nbsp; {nvidia_text} &nbsp;&nbsp;|&nbsp;&nbsp; {fan_text}"
 
-    def set_charge_limit(self, value: str) -> None:
+    def set_charge_limit(self, value: int | str) -> None:
         try:
-            val_clean = int(value.replace("%", "").strip())
+            if value == "Custom..." or value == "custom":
+                self.prompt_custom_charge_limit()
+                return
+            val_clean = BatteryManager.validate_limit(value)
             self.battery.set_limit(val_clean)
-            self.show_toast("Battery charge limit updated")
-        except (BackendError, ValueError) as exc:
-            self.show_toast(f"Battery charge limit: {exc}")
+            self._sync_charge_limit_ui(val_clean)
+            self.show_toast(f"Battery charge limit set to {val_clean}%")
+        except BackendError as exc:
+            self.show_toast(f"Battery limit: {exc}")
+            self._sync_charge_limit_ui()
+        except (ValueError, TypeError) as exc:
+            self.show_toast(f"Battery limit error: {exc}")
+            self._sync_charge_limit_ui()
 
     def apply_preset(self, name: str) -> None:
         try:

@@ -21,8 +21,8 @@ class Preset:
     def validate(self) -> None:
         if not self.name.strip() or not self.power_profile.strip() or not self.gpu_mode.strip():
             raise BackendError("Preset name, power profile, and GPU mode are required")
-        if isinstance(self.charge_limit, bool) or not 1 <= self.charge_limit <= 100:
-            raise BackendError("Preset charge limit must be between 1 and 100")
+        from .battery import BatteryManager
+        BatteryManager.validate_limit(self.charge_limit)
         for field, value in (("fan_settings", self.fan_settings), ("led_settings", self.led_settings)):
             if value is not None and not isinstance(value, dict):
                 raise BackendError(f"Preset {field} must be a JSON object")

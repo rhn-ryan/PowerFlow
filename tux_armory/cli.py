@@ -47,8 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     set_profile.add_argument("profile")
     set_gpu = commands.add_parser("set-gpu", help="Request a GPU mode change")
     set_gpu.add_argument("mode")
-    battery = commands.add_parser("set-charge-limit", help="Set battery charge limit (percent)")
-    battery.add_argument("percent", type=int)
+    def _validate_charge_limit_arg(val: str) -> int:
+        try:
+            return BatteryManager.validate_limit(val)
+        except BackendError as exc:
+            raise argparse.ArgumentTypeError(str(exc))
+
+    battery = commands.add_parser("set-charge-limit", help="Set battery charge limit percentage (20 to 100)")
+    battery.add_argument("percent", type=_validate_charge_limit_arg, help="Target percentage between 20 and 100 (e.g. 80 or 80%%)")
     presets = commands.add_parser("presets", help="List or apply combined presets")
     preset_actions = presets.add_subparsers(dest="preset_action", required=True)
     preset_actions.add_parser("list", help="List presets")
@@ -81,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             GpuManager().set_mode(args.mode)
         elif args.command == "set-charge-limit":
             BatteryManager().set_limit(args.percent)
+            print(f"Battery charge limit set to {args.percent}%")
         elif args.command == "presets":
             manager = PresetManager(power=PowerManager(), gpu=GpuManager(), battery=BatteryManager(), aura=AuraManager())
             if args.preset_action == "list":

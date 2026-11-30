@@ -83,9 +83,56 @@ class BatteryManager:
 
         raise BackendError("Battery charge limit is unavailable")
 
-    def set_limit(self, limit: int) -> None:
-        if not 1 <= limit <= 100:
-            raise BackendError("Charge limit must be between 1 and 100")
+    @staticmethod
+    def validate_limit(limit: object) -> int:
+        """Validate battery charge threshold with strict edge-case handling.
+
+        Rejects booleans, none, non-digits, negative numbers, zero, numbers below
+        20% (to prevent battery undercharge / unexpected power-off), and numbers over 100%.
+        """
+        if isinstance(limit, bool) or limit is None:
+            raise BackendError("Charge limit must be a valid integer percentage between 20 and 100")
+
+        if isinstance(limit, str):
+            clean = limit.strip().rstrip("%").strip()
+            if not clean:
+                raise BackendError("Charge limit cannot be empty")
+            if clean.startswith("-"):
+                raise BackendError(f"Charge limit cannot be negative ({clean}%). Allowed range is 20% to 100%.")
+            if not clean.isdigit():
+                raise BackendError(f"Invalid charge limit '{limit}'. Must be a whole number between 20 and 100.")
+            try:
+                val = int(clean)
+            except ValueError:
+                raise BackendError(f"Invalid charge limit '{limit}'. Must be a whole number between 20 and 100.")
+        elif isinstance(limit, float):
+            import math
+            if math.isnan(limit) or math.isinf(limit):
+                raise BackendError("Charge limit cannot be NaN or infinity")
+            if not limit.is_integer():
+                raise BackendError(f"Charge limit must be a whole percentage, not a decimal ({limit}%)")
+            val = int(limit)
+        elif isinstance(limit, int):
+            val = limit
+        else:
+            raise BackendError(f"Invalid charge limit type: {type(limit).__name__}. Must be an integer.")
+
+        if val < 0:
+            raise BackendError(f"Charge limit cannot be negative ({val}%). Allowed range is 20% to 100%.")
+        if val == 0:
+            raise BackendError("Charge limit cannot be 0%. Allowed range is 20% to 100%.")
+        if val < 20:
+            raise BackendError(
+                f"Charge limit cannot be set below 20% ({val}%). Allowed range is 20% to 100% "
+                "to protect battery health and prevent sudden shutdown."
+            )
+        if val > 100:
+            raise BackendError(f"Charge limit cannot exceed 100% ({val}%). Allowed range is 20% to 100%.")
+
+        return val
+
+    def set_limit(self, limit: int | str) -> None:
+        limit = self.validate_limit(limit)
 
         bat = self._battery()
         if bat:
