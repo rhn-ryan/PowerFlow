@@ -9,14 +9,15 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
-    QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QMainWindow, QProgressBar,
-    QPushButton, QScrollArea, QSpinBox, QSystemTrayIcon, QVBoxLayout, QWidget,
+    QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QMainWindow, QProgressBar, QPushButton, QScrollArea,
+    QSpinBox, QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
 from ..backend import AuraManager, BatteryManager, FanManager, GpuManager, NvidiaTelemetry, PowerManager, PresetManager
 from ..backend.base import BackendError
 from ..utils.config import Settings
-from .launch import launch_on_dgpu
+from .launch import DiscoveredApp, discover_applications, launch_on_dgpu
 
 
 PROFILE_OPTIONS = (
@@ -76,6 +77,128 @@ def _governors() -> str:
         except OSError:
             continue
     return ", ".join(found) if found else "Unavailable"
+
+
+class DgpuLaunchDialog(QDialog):
+    """Searchable application picker and custom command launcher on dedicated GPU."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Launch on Dedicated GPU (NVIDIA PRIME)")
+        self.resize(580, 500)
+        self.setMinimumSize(480, 380)
+        self._apps: list[DiscoveredApp] = []
+        self._selected_command: str = ""
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        layout.setContentsMargins(18, 18, 18, 18)
+
+        desc = QLabel("Select an installed application, search your system, or enter any custom executable command:")
+        desc.setWordWrap(True)
+        desc.setObjectName("fieldLabel")
+        layout.addWidget(desc)
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Search applications (e.g. Steam, Blender, Games)...")
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.textChanged.connect(self._filter_apps)
+        layout.addWidget(self.search_input)
+
+        self.app_list = QListWidget()
+        self.app_list.setIconSize(self.app_list.iconSize() * 2)
+        self.app_list.itemSelectionChanged.connect(self._on_item_selected)
+        self.app_list.itemDoubleClicked.connect(self._on_item_double_clicked)
+        layout.addWidget(self.app_list, stretch=1)
+
+        cmd_label = QLabel("Command or Executable Path:")
+        cmd_label.setObjectName("fieldLabel")
+        layout.addWidget(cmd_label)
+
+        cmd_row = QHBoxLayout()
+        cmd_row.setSpacing(8)
+        self.command_input = QLineEdit()
+        self.command_input.setPlaceholderText("Enter command or binary path (e.g. ./game.x86_64 or lutris)...")
+        self.command_input.returnPressed.connect(self._on_launch_clicked)
+        cmd_row.addWidget(self.command_input, stretch=1)
+
+        self.browse_button = QPushButton("Browse…")
+        self.browse_button.setObjectName("actionButton")
+        self.browse_button.clicked.connect(self._on_browse)
+        cmd_row.addWidget(self.browse_button)
+        layout.addLayout(cmd_row)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+
+        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button.setObjectName("actionButton")
+        self.cancel_button.clicked.connect(self.reject)
+        btn_row.addWidget(self.cancel_button)
+
+        self.launch_btn = QPushButton("Launch on dGPU")
+        self.launch_btn.setObjectName("primaryButton")
+        self.launch_btn.clicked.connect(self._on_launch_clicked)
+        btn_row.addWidget(self.launch_btn)
+
+        layout.addLayout(btn_row)
+
+        self._load_applications()
+
+    def _load_applications(self) -> None:
+        try:
+            self._apps = discover_applications()
+        except Exception:
+            self._apps = []
+        self._filter_apps(self.search_input.text())
+
+    def _filter_apps(self, query: str) -> None:
+        self.app_list.clear()
+        q = query.strip().lower()
+        for app in self._apps:
+            if not q or (q in app.name.lower() or q in app.exec_cmd.lower() or q in app.comment.lower()):
+                item = QListWidgetItem()
+                item.setText(app.name)
+                icon = QIcon.fromTheme(app.icon) if app.icon else QIcon()
+                if not icon.isNull():
+                    item.setIcon(icon)
+                tooltip = app.comment if app.comment else app.exec_cmd
+                item.setToolTip(f"{app.name}\nCommand: {app.exec_cmd}\n{tooltip}".strip())
+                item.setData(Qt.UserRole, app.exec_cmd)
+                self.app_list.addItem(item)
+
+    def _on_item_selected(self) -> None:
+        selected = self.app_list.selectedItems()
+        if selected:
+            cmd = selected[0].data(Qt.UserRole)
+            if cmd:
+                self.command_input.setText(cmd)
+
+    def _on_item_double_clicked(self, item: QListWidgetItem) -> None:
+        cmd = item.data(Qt.UserRole)
+        if cmd:
+            self.command_input.setText(cmd)
+            self._on_launch_clicked()
+
+    def _on_browse(self) -> None:
+        filepath, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select Executable or Game",
+            str(Path.home()),
+            "All Files (*)",
+        )
+        if filepath:
+            self.command_input.setText(filepath)
+
+    def _on_launch_clicked(self) -> None:
+        cmd = self.command_input.text().strip()
+        if not cmd:
+            return
+        self._selected_command = cmd
+        self.accept()
+
+    def selected_command(self) -> str:
+        return self._selected_command
 
 
 class MainWindow(QMainWindow):
@@ -186,6 +309,37 @@ class MainWindow(QMainWindow):
                 background-color: #1b222c;
                 color: #e8edf4;
                 selection-background-color: #1a365d;
+            }
+            QLineEdit {
+                background-color: #1b2430;
+                color: #f1f5f9;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+            QLineEdit:focus {
+                border: 1px solid #3b82f6;
+                background-color: #202b3a;
+            }
+            QListWidget {
+                background-color: #161e27;
+                color: #e2e8f0;
+                border: 1px solid #293545;
+                border-radius: 8px;
+                padding: 4px;
+            }
+            QListWidget::item {
+                padding: 8px 10px;
+                border-radius: 6px;
+                margin-bottom: 2px;
+            }
+            QListWidget::item:hover {
+                background-color: #222e3d;
+            }
+            QListWidget::item:selected {
+                background-color: #1d4ed8;
+                color: #ffffff;
             }
             QScrollBar:vertical {
                 background: #11151b;
@@ -618,9 +772,11 @@ class MainWindow(QMainWindow):
             self.show_toast(f"GPU mode: {exc}")
 
     def launch_dgpu_prompt(self) -> None:
-        command, accepted = QInputDialog.getText(self, "Launch on dGPU", "Application command")
-        if accepted and command.strip():
-            self.launch_dgpu(command.strip())
+        dialog = DgpuLaunchDialog(self)
+        if dialog.exec() == QDialog.Accepted:
+            command = dialog.selected_command()
+            if command:
+                self.launch_dgpu(command)
 
     def launch_dgpu(self, command: str) -> None:
         import shlex

@@ -55,3 +55,59 @@ def test_prime_offload_environment_sets_render_offload():
     assert env["__NV_PRIME_RENDER_OFFLOAD"] == "1"
     assert env["__GLX_VENDOR_LIBRARY_NAME"] == "nvidia"
     assert env["PATH"] == "/usr/bin"
+
+
+def test_discover_applications_finds_and_cleans_entries(tmp_path, monkeypatch):
+    from tux_armory.ui.launch import discover_applications
+
+    app_dir = tmp_path / "applications"
+    app_dir.mkdir()
+    (app_dir / "steam.desktop").write_text("""[Desktop Entry]
+Type=Application
+Name=Steam
+Exec=/usr/bin/steam %U
+Icon=steam
+Comment=Game launcher
+""", encoding="utf-8")
+    (app_dir / "hidden.desktop").write_text("""[Desktop Entry]
+Type=Application
+Name=Secret
+Exec=/usr/bin/secret
+NoDisplay=true
+""", encoding="utf-8")
+
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path))
+    apps = discover_applications()
+    match = next((a for a in apps if a.name == "Steam"), None)
+    assert match is not None
+    assert match.exec_cmd == "/usr/bin/steam"
+    assert match.icon == "steam"
+    assert not any(a.name == "Secret" for a in apps)
+
+
+def test_dgpu_launch_dialog_search_and_selection(tmp_path, monkeypatch):
+    from tux_armory.ui.app import DgpuLaunchDialog
+    from tux_armory.ui.launch import DiscoveredApp
+
+    _ = QApplication.instance() or QApplication([])
+    fake_apps = [
+        DiscoveredApp(name="Super Tux Kart", exec_cmd="supertuxkart", icon="supertuxkart", comment="Kart racing"),
+        DiscoveredApp(name="Blender 3D", exec_cmd="blender", icon="blender", comment="3D modeling"),
+    ]
+    monkeypatch.setattr("tux_armory.ui.app.discover_applications", lambda: fake_apps)
+
+    dialog = DgpuLaunchDialog()
+    assert dialog.app_list.count() == 2
+
+    dialog.search_input.setText("kart")
+    assert dialog.app_list.count() == 1
+    assert dialog.app_list.item(0).text() == "Super Tux Kart"
+
+    dialog.app_list.setCurrentRow(0)
+    assert dialog.command_input.text() == "supertuxkart"
+
+    dialog.command_input.setText("./custom_game --flag")
+    assert dialog.selected_command() == ""
+    dialog._on_launch_clicked()
+    assert dialog.selected_command() == "./custom_game --flag"
+

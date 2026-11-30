@@ -61,6 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     settings.add_argument("--minimize-to-tray", action=argparse.BooleanOptionalAction, default=None)
     settings.add_argument("--start-minimized", action=argparse.BooleanOptionalAction, default=None)
     settings.add_argument("--poll-interval", type=int)
+    launch_cmd = commands.add_parser("launch-dgpu", help="Run a command or application on the dedicated GPU via PRIME offload")
+    launch_cmd.add_argument("cmd", nargs=argparse.REMAINDER, help="Command and arguments to execute")
+    apps_cmd = commands.add_parser("list-apps", help="List discoverable desktop applications")
+    apps_cmd.add_argument("--search", "-s", default="", help="Filter applications by name or command")
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
@@ -103,6 +107,19 @@ def main(argv: list[str] | None = None) -> int:
                 "start_minimized": preferences.start_minimized,
                 "poll_interval": preferences.poll_interval,
             }, indent=2))
+        elif args.command == "launch-dgpu":
+            if not args.cmd:
+                raise BackendError("A command is required. Usage: tux-armory launch-dgpu <command> [args...]")
+            from .ui.launch import launch_on_dgpu
+            proc = launch_on_dgpu(args.cmd)
+            print(f"Launched on dGPU (PID {proc.pid}): {' '.join(args.cmd)}")
+        elif args.command == "list-apps":
+            from .ui.launch import discover_applications
+            apps = discover_applications()
+            q = args.search.lower().strip()
+            filtered = [a for a in apps if not q or q in a.name.lower() or q in a.exec_cmd.lower()]
+            for a in filtered:
+                print(f"{a.name} -> {a.exec_cmd}")
     except BackendError as exc:
         print(f"tux-armory: {exc}", file=sys.stderr)
         return 1
