@@ -38,6 +38,13 @@ class PlatformProfileDriver:
         try:
             self.profile_path.write_text(profile, encoding="utf-8")
         except PermissionError:
+            if has_command("asusctl"):
+                try:
+                    mapping = {"quiet": "Quiet", "balanced": "Balanced", "performance": "Performance"}
+                    run_command(["asusctl", "profile", "set", mapping.get(profile.lower(), profile.capitalize())])
+                    return
+                except Exception:
+                    pass
             from ..utils.privileged import write_sysfs
             write_sysfs("platform_profile", profile)
         except OSError as exc:

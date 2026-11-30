@@ -72,11 +72,14 @@ class BatteryManager:
                 raise BackendError(f"Cannot read Lenovo conservation mode: {exc}") from exc
 
         if has_command("asusctl"):
-            output = run_command(["asusctl", "battery", "--show"])
-            import re
-            match = re.search(r"(\d+)", output)
-            if match:
-                return {"end": int(match.group(1))}
+            try:
+                output = run_command(["asusctl", "battery", "info"])
+                import re
+                match = re.search(r"(\d+)", output)
+                if match:
+                    return {"end": int(match.group(1))}
+            except Exception:
+                pass
 
         raise BackendError("Battery charge limit is unavailable")
 
@@ -94,6 +97,12 @@ class BatteryManager:
                     path.write_text(str(limit), encoding="utf-8")
                     return
                 except PermissionError:
+                    if has_command("asusctl"):
+                        try:
+                            run_command(["asusctl", "battery", "limit", str(limit)])
+                            return
+                        except Exception:
+                            pass
                     from ..utils.privileged import write_sysfs
                     write_sysfs(end_name, str(limit))
                     return
