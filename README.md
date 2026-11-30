@@ -1,5 +1,8 @@
 # TuxArmory
 
+[![CI](https://github.com/rhn-ryan/TuxArmory/actions/workflows/ci.yml/badge.svg)](https://github.com/rhn-ryan/TuxArmory/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 TuxArmory is a lightweight, cross-distribution Linux hardware and performance control center designed for gaming laptops and workstations. It provides both an intuitive PySide6 desktop interface and a scriptable command-line utility for managing power profiles, GPU switching, battery health thresholds, keyboard backlighting, and live hardware telemetry.
 
 ![TuxArmory Preview](assets/screenshot.png)
