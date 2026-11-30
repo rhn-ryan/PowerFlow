@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tux-armory"
+version = "0.2.0"
+description = "Cross-distro Linux power profiles, GPU switching, and hardware controls for gaming laptops"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.7"]
+
+[project.scripts]
+tux-armory = "lynx_piq.cli:main"
+tux-armory-gui = "lynx_piq.ui:main"
+lynx-piq = "lynx_piq.cli:main"
+lynx-piq-gui = "lynx_piq.ui:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lynx_piq"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data/org.lynxpiq.policy" = "share/lynx-piq/org.lynxpiq.policy"
+"data/lynx-piq-sysfs-helper" = "libexec/lynx-piq-sysfs-helper"
+"data/lynx-piq.desktop" = "share/applications/lynx-piq.desktop"
+"data/tux-armory.desktop" = "share/applications/tux-armory.desktop"
+"data/tux-armory.svg" = "share/icons/hicolor/scalable/apps/tux-armory.svg"
+"data/lynx-piq.svg" = "share/icons/hicolor/scalable/apps/lynx-piq.svg"
+"data/install-desktop-entry" = "share/lynx-piq/install-desktop-entry"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=TuxArmory
+Comment=Linux power profile, GPU switching, and hardware controls
+Exec=tux-armory-gui
+Icon=tux-armory
+Terminal=false
+Type=Application
+Categories=System;Settings;HardwareSettings;
+StartupWMClass=tux-armory
+StartupNotify=true

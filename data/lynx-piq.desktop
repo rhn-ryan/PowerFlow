@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Lynx PIQ
+Comment=Power profile and graphics mode controls
+Exec=lynx-piq-gui
+Icon=lynx-piq
+Terminal=false
+Type=Application
+Categories=System;Settings;
+StartupWMClass=lynx-piq
+StartupNotify=true
