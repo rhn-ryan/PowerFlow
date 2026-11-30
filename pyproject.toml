@@ -4,12 +4,19 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tux-armory"
-version = "0.2.0"
+version = "0.2.1"
 description = "Cross-distro Linux power profiles, GPU switching, and hardware controls for gaming laptops"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/rhn-ryan/TuxArmory"
+Documentation = "https://github.com/rhn-ryan/TuxArmory#readme"
+Repository = "https://github.com/rhn-ryan/TuxArmory.git"
+Issues = "https://github.com/rhn-ryan/TuxArmory/issues"
+Changelog = "https://github.com/rhn-ryan/TuxArmory/releases"
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]

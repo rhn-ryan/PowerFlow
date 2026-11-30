@@ -5,7 +5,7 @@
 
 TuxArmory is a lightweight, cross-distribution Linux hardware and performance control center designed for gaming laptops and workstations. It provides both an intuitive PySide6 desktop interface and a scriptable command-line utility for managing power profiles, GPU switching, battery health thresholds, keyboard backlighting, and live hardware telemetry.
 
-![TuxArmory Preview](assets/screenshot.png)
+![TuxArmory Preview](https://raw.githubusercontent.com/rhn-ryan/TuxArmory/main/assets/screenshot.png)
 
 ## Features
 
@@ -64,4 +64,4 @@ tux-armory aura brightness 3
 
 ## Architecture
 
-For an overview of the modular backend drivers, sysfs integration, and extension points, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+For an overview of the modular backend drivers, sysfs integration, and extension points, see [docs/ARCHITECTURE.md](https://github.com/rhn-ryan/TuxArmory/blob/main/docs/ARCHITECTURE.md).
