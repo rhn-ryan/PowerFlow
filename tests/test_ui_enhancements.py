@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 from PySide6.QtWidgets import QApplication, QProgressBar
 
-from lynx_piq.ui.app import MainWindow
-from lynx_piq.ui.launch import prime_offload_environment
+from tux_armory.ui.app import MainWindow
+from tux_armory.ui.launch import prime_offload_environment
 
 
 def window():
@@ -27,7 +27,7 @@ def test_telemetry_gauges_show_temperature_vram_ratio_and_power():
 
 def test_color_swatch_updates_when_rgb_color_is_selected(monkeypatch):
     _, ui = window()
-    monkeypatch.setattr("lynx_piq.ui.app.QColorDialog.getColor",
+    monkeypatch.setattr("tux_armory.ui.app.QColorDialog.getColor",
                         lambda *args, **kwargs: __import__("PySide6.QtGui", fromlist=["QColor"]).QColor(12, 34, 56))
 
     ui.choose_aura_color()

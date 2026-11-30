@@ -15,19 +15,15 @@ dependencies = []
 gui = ["PySide6>=6.7"]
 
 [project.scripts]
-tux-armory = "lynx_piq.cli:main"
-tux-armory-gui = "lynx_piq.ui:main"
-lynx-piq = "lynx_piq.cli:main"
-lynx-piq-gui = "lynx_piq.ui:main"
+tux-armory = "tux_armory.cli:main"
+tux-armory-gui = "tux_armory.ui:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["lynx_piq"]
+packages = ["tux_armory"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"data/org.lynxpiq.policy" = "share/lynx-piq/org.lynxpiq.policy"
-"data/lynx-piq-sysfs-helper" = "libexec/lynx-piq-sysfs-helper"
-"data/lynx-piq.desktop" = "share/applications/lynx-piq.desktop"
+"data/org.tuxarmory.policy" = "share/tux-armory/org.tuxarmory.policy"
+"data/tux-armory-sysfs-helper" = "libexec/tux-armory-sysfs-helper"
 "data/tux-armory.desktop" = "share/applications/tux-armory.desktop"
 "data/tux-armory.svg" = "share/icons/hicolor/scalable/apps/tux-armory.svg"
-"data/lynx-piq.svg" = "share/icons/hicolor/scalable/apps/lynx-piq.svg"
-"data/install-desktop-entry" = "share/lynx-piq/install-desktop-entry"
+"data/install-desktop-entry" = "share/tux-armory/install-desktop-entry"

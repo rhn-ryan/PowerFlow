@@ -14,7 +14,16 @@ class Settings:
 
     def __init__(self, path: Path | None = None) -> None:
         base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-        self.path = path or base / "lynx-piq" / "settings.json"
+        legacy_path = base / "lynx-piq" / "settings.json"
+        default_path = base / "tux-armory" / "settings.json"
+        if path:
+            self.path = path
+        elif default_path.is_file():
+            self.path = default_path
+        elif legacy_path.is_file():
+            self.path = legacy_path
+        else:
+            self.path = default_path
         values = dict(self.DEFAULTS)
         try:
             stored = json.loads(self.path.read_text(encoding="utf-8"))

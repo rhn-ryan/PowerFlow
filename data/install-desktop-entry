@@ -7,9 +7,6 @@ mkdir -p "$applications_dir"
 if [ -f "$source_dir/tux-armory.desktop" ]; then
     install -m 0644 "$source_dir/tux-armory.desktop" "$applications_dir/tux-armory.desktop"
 fi
-if [ -f "$source_dir/lynx-piq.desktop" ]; then
-    install -m 0644 "$source_dir/lynx-piq.desktop" "$applications_dir/lynx-piq.desktop"
-fi
 
 if [ "${1:-}" = "--autostart" ]; then
     autostart_dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/autostart

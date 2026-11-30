@@ -1,6 +1,6 @@
 import pytest
 from PySide6.QtWidgets import QApplication, QScrollArea
-from lynx_piq.ui.app import MainWindow
+from tux_armory.ui.app import MainWindow
 
 
 def test_mainwindow_initialization():

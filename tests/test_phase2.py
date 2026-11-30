@@ -1,8 +1,8 @@
 import pytest
 
-from lynx_piq.backend.battery import BatteryManager
-from lynx_piq.backend.nvidia_telemetry import NvidiaTelemetry
-from lynx_piq.backend.fan import FanManager
+from tux_armory.backend.battery import BatteryManager
+from tux_armory.backend.nvidia_telemetry import NvidiaTelemetry
+from tux_armory.backend.fan import FanManager
 
 
 def test_battery_reads_and_writes_sysfs_threshold(tmp_path):
@@ -18,7 +18,7 @@ def test_battery_reads_and_writes_sysfs_threshold(tmp_path):
 
 
 def test_battery_asusctl_fallback(monkeypatch, tmp_path):
-    from lynx_piq.backend import battery
+    from tux_armory.backend import battery
     calls = []
     monkeypatch.setattr(battery, "has_command", lambda _: True)
     monkeypatch.setattr(battery, "run_command", lambda args: calls.append(args) or "80")
@@ -27,7 +27,7 @@ def test_battery_asusctl_fallback(monkeypatch, tmp_path):
 
 
 def test_nvidia_csv_parse_and_offline_fallback(monkeypatch):
-    from lynx_piq.backend import nvidia_telemetry as module
+    from tux_armory.backend import nvidia_telemetry as module
     csv = '52, 34, 4096, 8192, 120.5, 1234, "python, 123, 4 MiB"'
     monkeypatch.setattr(module, "has_command", lambda _: True)
     monkeypatch.setattr(module, "run_command", lambda args: csv)

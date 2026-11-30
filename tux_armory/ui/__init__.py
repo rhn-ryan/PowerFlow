@@ -1,4 +1,4 @@
-"""Optional PySide6 desktop interface for Lynx PIQ."""
+"""Optional PySide6 desktop interface for TuxArmory."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ def main(argv: list[str] | None = None) -> int:
         from .app import main as run
     except ImportError as exc:
         if exc.name and (exc.name == "PySide6" or exc.name.startswith("PySide6.")):
-            raise SystemExit("Lynx PIQ GUI requires PySide6. Install it with: python -m pip install 'lynx-piq[gui]'") from exc
+            raise SystemExit("TuxArmory GUI requires PySide6. Install it with: python -m pip install 'tux-armory[gui]'") from exc
         raise
     return run(argv)
 

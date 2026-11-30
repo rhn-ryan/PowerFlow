@@ -1,10 +1,10 @@
 from pathlib import Path
 import pytest
 
-from lynx_piq.backend.base import BackendError
-from lynx_piq.backend.battery import BatteryManager
-from lynx_piq.backend.gpu import EnvycontrolDriver, System76PowerGpuDriver, GpuManager
-from lynx_piq.backend.aura import AuraManager
+from tux_armory.backend.base import BackendError
+from tux_armory.backend.battery import BatteryManager
+from tux_armory.backend.gpu import EnvycontrolDriver, System76PowerGpuDriver, GpuManager
+from tux_armory.backend.aura import AuraManager
 
 
 def test_battery_lenovo_ideapad_conservation_mode(tmp_path):
@@ -46,8 +46,8 @@ def test_envycontrol_gpu_driver(monkeypatch):
             return "hybrid\n"
         return "switching to integrated"
 
-    monkeypatch.setattr("lynx_piq.backend.gpu.has_command", lambda cmd: cmd == "envycontrol")
-    monkeypatch.setattr("lynx_piq.backend.gpu.run_command", fake_run)
+    monkeypatch.setattr("tux_armory.backend.gpu.has_command", lambda cmd: cmd == "envycontrol")
+    monkeypatch.setattr("tux_armory.backend.gpu.run_command", fake_run)
 
     driver = EnvycontrolDriver()
     assert driver.available()
@@ -66,8 +66,8 @@ def test_system76_power_gpu_driver(monkeypatch):
             return "integrated\n"
         return ""
 
-    monkeypatch.setattr("lynx_piq.backend.gpu.has_command", lambda cmd: cmd == "system76-power")
-    monkeypatch.setattr("lynx_piq.backend.gpu.run_command", fake_run)
+    monkeypatch.setattr("tux_armory.backend.gpu.has_command", lambda cmd: cmd == "system76-power")
+    monkeypatch.setattr("tux_armory.backend.gpu.run_command", fake_run)
 
     driver = System76PowerGpuDriver()
     assert driver.available()
@@ -78,8 +78,8 @@ def test_system76_power_gpu_driver(monkeypatch):
 
 
 def test_gpu_manager_selects_available_driver(monkeypatch):
-    monkeypatch.setattr("lynx_piq.backend.gpu.has_command", lambda cmd: cmd == "envycontrol")
-    monkeypatch.setattr("lynx_piq.backend.gpu.run_command", lambda cmd: "integrated\n")
+    monkeypatch.setattr("tux_armory.backend.gpu.has_command", lambda cmd: cmd == "envycontrol")
+    monkeypatch.setattr("tux_armory.backend.gpu.run_command", lambda cmd: "integrated\n")
 
     manager = GpuManager()
     assert manager.backend_name == "envycontrol"
@@ -87,8 +87,8 @@ def test_gpu_manager_selects_available_driver(monkeypatch):
 
 
 def test_keyboard_lighting_sysfs_fallback(monkeypatch, tmp_path):
-    monkeypatch.setattr("lynx_piq.backend.aura._dbus_check", lambda: False)
-    monkeypatch.setattr("lynx_piq.backend.aura.has_command", lambda _: False)
+    monkeypatch.setattr("tux_armory.backend.aura._dbus_check", lambda: False)
+    monkeypatch.setattr("tux_armory.backend.aura.has_command", lambda _: False)
     led_dir = tmp_path / "tpacpi::kbd_backlight"
     led_dir.mkdir()
     (led_dir / "brightness").write_text("1\n")
@@ -102,7 +102,7 @@ def test_keyboard_lighting_sysfs_fallback(monkeypatch, tmp_path):
 
 
 def test_aura_colour_cycle_and_pulse_cli(monkeypatch):
-    from lynx_piq.backend import aura
+    from tux_armory.backend import aura
     calls = []
     monkeypatch.setattr(aura, "_dbus_check", lambda: False)
     monkeypatch.setattr(aura, "has_command", lambda name: name == "asusctl")

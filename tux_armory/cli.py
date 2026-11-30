@@ -38,7 +38,7 @@ def _status() -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="lynx-piq", description="Linux power and GPU controls")
+    parser = argparse.ArgumentParser(prog="tux-armory", description="Linux power and GPU controls")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="Show detected backends and current state")
     commands.add_parser("profiles", help="List available power profiles")
@@ -104,6 +104,6 @@ def main(argv: list[str] | None = None) -> int:
                 "poll_interval": preferences.poll_interval,
             }, indent=2))
     except BackendError as exc:
-        print(f"lynx-piq: {exc}", file=sys.stderr)
+        print(f"tux-armory: {exc}", file=sys.stderr)
         return 1
     return 0
