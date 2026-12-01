@@ -1,52 +1,65 @@
-"""Native KWin compositor hardware background blur and translucent window compositing."""
+"""Native hardware background blur and translucency helper for Linux compositors."""
 
 from __future__ import annotations
 
+import ctypes
 import os
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtGui import QRegion
 from PySide6.QtWidgets import QWidget
 
 
 def enable_window_blur(widget: QWidget) -> bool:
-    """Enable translucent background and request KWin hardware blur effect behind the window."""
+    """Enable native hardware background blur behind a translucent Qt window.
+
+    Supports KDE Plasma KWin (Wayland & X11) via libKF6WindowSystem / libKF5WindowSystem.
+    Gracefully falls back to opaque/high-opacity compositing if native blur is unavailable.
+    """
     widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
-    # In offscreen / test environments, avoid touching X11/Wayland atoms
     if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
         return False
 
+    # Ensure window handle is created
+    widget.winId()
+    qwin = widget.windowHandle()
+    if not qwin:
+        return False
+
+    # KDE Plasma / KWin hardware blur integration (Wayland & X11)
     try:
-        # Check if running under X11
-        from PySide6.QtGui import QGuiApplication
-        platform = QGuiApplication.platformName()
-        if platform == "xcb":
-            try:
-                import ctypes
-                from ctypes.util import find_library
+        for p in ["/usr/lib/qt6/plugins", "/usr/lib/plugins"]:
+            if os.path.exists(p) and p not in QCoreApplication.libraryPaths():
+                QCoreApplication.addLibraryPath(p)
 
-                x11_lib = find_library("X11")
-                if not x11_lib:
-                    return False
+        import shiboken6
 
-                x11 = ctypes.cdll.LoadLibrary(x11_lib)
-                display = x11.XOpenDisplay(None)
-                if not display:
-                    return False
+        win_ptr = shiboken6.getCppPointer(qwin)[0]
 
-                wid = int(widget.winId())
-                atom_name = b"_KDE_NET_WM_BLUR_BEHIND_REGION"
-                atom = x11.XInternAtom(display, atom_name, False)
-                if atom:
-                    cardinal = x11.XInternAtom(display, b"CARDINAL", False)
-                    data = (ctypes.c_ulong * 1)(0)
-                    x11.XChangeProperty(
-                        display, wid, atom, cardinal, 32, 0, data, 1
-                    )
-                    x11.XFlush(display)
-                x11.XCloseDisplay(display)
-                return True
-            except Exception:
-                return False
+        candidates = [
+            "/usr/lib/libKF6WindowSystem.so",
+            "/usr/lib/libKF6WindowSystem.so.6",
+            "/usr/lib/x86_64-linux-gnu/libKF6WindowSystem.so.6",
+            "/usr/lib64/libKF6WindowSystem.so.6",
+            "/usr/lib/libKF5WindowSystem.so",
+        ]
+
+        for lib_path in candidates:
+            if os.path.exists(lib_path):
+                try:
+                    lib = ctypes.CDLL(lib_path)
+                    # Mangled symbol: KWindowEffects::enableBlurBehind(QWindow*, bool, const QRegion&)
+                    sym = "_ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion"
+                    if hasattr(lib, sym):
+                        fn = getattr(lib, sym)
+                        fn.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_void_p]
+                        fn.restype = None
+                        region = QRegion()
+                        reg_ptr = shiboken6.getCppPointer(region)[0]
+                        fn(win_ptr, True, reg_ptr)
+                        return True
+                except Exception:
+                    continue
     except Exception:
         pass
 

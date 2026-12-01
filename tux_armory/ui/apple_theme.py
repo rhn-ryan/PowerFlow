@@ -10,11 +10,11 @@ def build_apple_dark_qss(blur_active: bool = False) -> str:
       and distinct elevated surfaces for interactive cards.
     - Maintain high-contrast vibrancy for text over dark materials.
     """
-    window_bg = "rgba(21, 23, 30, 0.88)" if blur_active else "rgba(21, 23, 30, 0.98)"
+    window_bg = "rgba(20, 22, 28, 0.78)" if blur_active else "rgba(21, 23, 30, 0.98)"
     root_bg = "transparent" if blur_active else "#15171e"
-    card_bg = "rgba(38, 42, 54, 0.82)" if blur_active else "#1f222b"
-    card_hover_bg = "rgba(46, 51, 65, 0.88)" if blur_active else "#252934"
-    segment_bg = "rgba(12, 14, 18, 0.65)" if blur_active else "#12141a"
+    card_bg = "rgba(255, 255, 255, 0.055)" if blur_active else "#1f222b"
+    card_hover_bg = "rgba(255, 255, 255, 0.09)" if blur_active else "#252934"
+    segment_bg = "rgba(0, 0, 0, 0.35)" if blur_active else "#12141a"
 
     return f"""
 QMainWindow {{

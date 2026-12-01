@@ -32,8 +32,8 @@ def test_apple_material_opacity_adapts_to_blur():
 
     assert "background-color: #15171e;" in unblurred
     assert "background-color: #1f222b;" in unblurred
-    assert "rgba(21, 23, 30, 0.88)" in blurred
-    assert "rgba(38, 42, 54, 0.82)" in blurred
+    assert "rgba(20, 22, 28, 0.78)" in blurred
+    assert "rgba(255, 255, 255, 0.055)" in blurred
 
 
 def test_mainwindow_blur_and_translucent_attribute(qapp):
