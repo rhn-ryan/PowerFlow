@@ -3,15 +3,40 @@ set -eu
 
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 applications_dir=${XDG_DATA_HOME:-"$HOME/.local/share"}/applications
-mkdir -p "$applications_dir"
+icons_dir=${XDG_DATA_HOME:-"$HOME/.local/share"}/icons/hicolor/scalable/apps
+mkdir -p "$applications_dir" "$icons_dir"
+
+gui_bin=$(command -v powerflow-gui 2>/dev/null || true)
+if [ -z "$gui_bin" ] && [ -x "$HOME/.local/bin/powerflow-gui" ]; then
+    gui_bin="$HOME/.local/bin/powerflow-gui"
+fi
+
+if [ -f "$source_dir/powerflow.svg" ]; then
+    install -m 0644 "$source_dir/powerflow.svg" "$icons_dir/powerflow.svg"
+fi
+
+install_desktop() {
+    dest="$1"
+    if [ -n "$gui_bin" ]; then
+        sed "s|^Exec=.*|Exec=$gui_bin|" "$source_dir/powerflow.desktop" > "$dest"
+        chmod 0644 "$dest"
+    else
+        install -m 0644 "$source_dir/powerflow.desktop" "$dest"
+    fi
+}
+
 if [ -f "$source_dir/powerflow.desktop" ]; then
-    install -m 0644 "$source_dir/powerflow.desktop" "$applications_dir/powerflow.desktop"
+    install_desktop "$applications_dir/powerflow.desktop"
 fi
 
 if [ "${1:-}" = "--autostart" ]; then
     autostart_dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/autostart
     mkdir -p "$autostart_dir"
     if [ -f "$source_dir/powerflow.desktop" ]; then
-        install -m 0644 "$source_dir/powerflow.desktop" "$autostart_dir/powerflow.desktop"
+        install_desktop "$autostart_dir/powerflow.desktop"
     fi
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$applications_dir" >/dev/null 2>&1 || true
 fi
