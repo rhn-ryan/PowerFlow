@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 from ..backend import AuraManager, BatteryManager, FanManager, GpuManager, NvidiaTelemetry, PowerManager, PresetManager
 from ..backend.base import BackendError
 from ..utils.config import Settings
-from .apple_theme import APPLE_DARK_QSS
+from .apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
 from .blur_effect import enable_window_blur
 from .launch import DiscoveredApp, discover_applications, launch_on_dgpu
 from .sound_feedback import play_actuation_feedback, play_tactile_click
@@ -216,8 +216,8 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(icon)
         self.setMinimumSize(560, 520)
         self.resize(680, 840)
-        enable_window_blur(self)
-        self.setStyleSheet(APPLE_DARK_QSS)
+        blur_active = enable_window_blur(self)
+        self.setStyleSheet(build_apple_dark_qss(blur_active=blur_active))
 
         root = QWidget()
         root.setObjectName("rootWidget")

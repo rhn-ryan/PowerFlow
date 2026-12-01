@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from tux_armory.ui.app import MainWindow
-from tux_armory.ui.apple_theme import APPLE_DARK_QSS
+from tux_armory.ui.apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
 from tux_armory.ui.blur_effect import enable_window_blur
 
 
@@ -23,6 +23,17 @@ def test_apple_glass_stylesheet():
     assert "segmentedBar" in APPLE_DARK_QSS
     assert "card" in APPLE_DARK_QSS
     assert "toast" in APPLE_DARK_QSS
+
+
+def test_apple_material_opacity_adapts_to_blur():
+    """Verify unblurred mode uses opaque base/cards to prevent desktop bleed-through."""
+    unblurred = build_apple_dark_qss(blur_active=False)
+    blurred = build_apple_dark_qss(blur_active=True)
+
+    assert "background-color: #15171e;" in unblurred
+    assert "background-color: #1f222b;" in unblurred
+    assert "rgba(21, 23, 30, 0.88)" in blurred
+    assert "rgba(38, 42, 54, 0.82)" in blurred
 
 
 def test_mainwindow_blur_and_translucent_attribute(qapp):
