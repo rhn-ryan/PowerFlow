@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Narrowly scoped root helper for supported TuxArmory sysfs writes across laptop vendors."""
+"""Narrowly scoped root helper for supported PowerFlow sysfs writes across laptop vendors."""
 import re
 import sys
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main() -> int:
     if len(sys.argv) != 3:
-        print("usage: tux-armory-sysfs-helper SETTING VALUE", file=sys.stderr)
+        print("usage: powerflow-sysfs-helper SETTING VALUE", file=sys.stderr)
         return 2
     setting, value = sys.argv[1:]
     if setting == "platform_profile":

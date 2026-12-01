@@ -1,4 +1,4 @@
-"""Apple Fluid Interface and Frosted Glass Dark Mode stylesheet definitions for TuxArmory."""
+"""Apple Fluid Interface and Frosted Glass Dark Mode stylesheet definitions for PowerFlow."""
 
 
 def build_apple_dark_qss(blur_active: bool = False) -> str:

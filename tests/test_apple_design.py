@@ -1,13 +1,13 @@
-"""Tests for Apple Fluid Interface and Frosted Glass theme integration in TuxArmory."""
+"""Tests for Apple Fluid Interface and Frosted Glass theme integration in PowerFlow."""
 
 import os
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
-from tux_armory.ui.app import MainWindow
-from tux_armory.ui.apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
-from tux_armory.ui.blur_effect import enable_window_blur
+from powerflow.ui.app import MainWindow
+from powerflow.ui.apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
+from powerflow.ui.blur_effect import enable_window_blur
 
 
 @pytest.fixture(scope="session")

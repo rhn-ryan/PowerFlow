@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 # PyPI strictly requires the literal username __token__ (with two underscores on each side)
 export TWINE_USERNAME="__token__"
 
+echo "Publishing PowerFlow (powerflow-linux) to PyPI..."
 echo "Using PyPI authentication with username: __token__"
 echo "Please paste your PyPI API token (starts with pypi-) and press Enter:"
 read -rsp "API Token: " TWINE_PASSWORD

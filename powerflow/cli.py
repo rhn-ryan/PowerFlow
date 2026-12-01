@@ -38,7 +38,7 @@ def _status() -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tux-armory", description="Linux power and GPU controls")
+    parser = argparse.ArgumentParser(prog="powerflow", description="Linux power and GPU controls")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="Show detected backends and current state")
     commands.add_parser("profiles", help="List available power profiles")
@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             }, indent=2))
         elif args.command == "launch-dgpu":
             if not args.cmd:
-                raise BackendError("A command is required. Usage: tux-armory launch-dgpu <command> [args...]")
+                raise BackendError("A command is required. Usage: powerflow launch-dgpu <command> [args...]")
             from .ui.launch import launch_on_dgpu
             proc = launch_on_dgpu(args.cmd)
             print(f"Launched on dGPU (PID {proc.pid}): {' '.join(args.cmd)}")
@@ -128,6 +128,6 @@ def main(argv: list[str] | None = None) -> int:
             for a in filtered:
                 print(f"{a.name} -> {a.exec_cmd}")
     except BackendError as exc:
-        print(f"tux-armory: {exc}", file=sys.stderr)
+        print(f"powerflow: {exc}", file=sys.stderr)
         return 1
     return 0

@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tux_armory.backend.base import BackendError
-from tux_armory.backend.presets import Preset, PresetManager
-from tux_armory.backend.aura import AuraManager
+from powerflow.backend.base import BackendError
+from powerflow.backend.presets import Preset, PresetManager
+from powerflow.backend.aura import AuraManager
 
 
 class Fake:
@@ -60,7 +60,7 @@ def test_preset_json_validation_and_corrupt_fallback(tmp_path):
 
 
 def test_aura_dbus_modes_brightness_and_color(monkeypatch):
-    from tux_armory.backend import aura
+    from powerflow.backend import aura
     calls = []
     monkeypatch.setattr(aura, "_dbus_set_property", lambda prop, val: calls.append((prop, val)))
     manager = AuraManager(backend="dbus")
@@ -74,7 +74,7 @@ def test_aura_dbus_modes_brightness_and_color(monkeypatch):
 
 
 def test_aura_cli_fallback_and_unavailable(monkeypatch):
-    from tux_armory.backend import aura
+    from powerflow.backend import aura
     calls = []
     monkeypatch.setattr(aura, "_dbus_check", lambda: False)
     monkeypatch.setattr(aura, "has_command", lambda name: name == "asusctl")

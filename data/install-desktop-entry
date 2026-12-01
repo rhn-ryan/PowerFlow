@@ -4,14 +4,14 @@ set -eu
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 applications_dir=${XDG_DATA_HOME:-"$HOME/.local/share"}/applications
 mkdir -p "$applications_dir"
-if [ -f "$source_dir/tux-armory.desktop" ]; then
-    install -m 0644 "$source_dir/tux-armory.desktop" "$applications_dir/tux-armory.desktop"
+if [ -f "$source_dir/powerflow.desktop" ]; then
+    install -m 0644 "$source_dir/powerflow.desktop" "$applications_dir/powerflow.desktop"
 fi
 
 if [ "${1:-}" = "--autostart" ]; then
     autostart_dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/autostart
     mkdir -p "$autostart_dir"
-    if [ -f "$source_dir/tux-armory.desktop" ]; then
-        install -m 0644 "$source_dir/tux-armory.desktop" "$autostart_dir/tux-armory.desktop"
+    if [ -f "$source_dir/powerflow.desktop" ]; then
+        install -m 0644 "$source_dir/powerflow.desktop" "$autostart_dir/powerflow.desktop"
     fi
 fi

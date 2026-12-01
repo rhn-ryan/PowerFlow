@@ -35,11 +35,16 @@ GPU_OPTIONS = (
 
 
 def _get_app_icon() -> QIcon:
-    for name in ("tux-armory", "lynx-piq"):
+    for name in ("powerflow", "tux-armory", "lynx-piq"):
         icon = QIcon.fromTheme(name)
         if not icon.isNull():
             return icon
     for candidate in (
+        Path.home() / ".local/share/icons/Fluent-purple-light/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/Fluent-purple/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/hicolor/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/hicolor/64x64/apps/powerflow.png",
+        Path("/usr/share/icons/hicolor/scalable/apps/powerflow.svg"),
         Path.home() / ".local/share/icons/Fluent-purple-light/scalable/apps/tux-armory.svg",
         Path.home() / ".local/share/icons/Fluent-purple/scalable/apps/tux-armory.svg",
         Path.home() / ".local/share/icons/hicolor/scalable/apps/tux-armory.svg",
@@ -50,7 +55,7 @@ def _get_app_icon() -> QIcon:
     ):
         if candidate.exists():
             return QIcon(str(candidate))
-    return QIcon.fromTheme("tux-armory")
+    return QIcon.fromTheme("powerflow")
 
 
 def _temperatures() -> str:
@@ -210,7 +215,7 @@ class MainWindow(QMainWindow):
         self.settings = Settings()
         self.power, self.gpu, self.battery = PowerManager(), GpuManager(), BatteryManager()
         self.aura, self.presets = AuraManager(), PresetManager(power=self.power, gpu=self.gpu, battery=self.battery, aura=AuraManager())
-        self.setWindowTitle("TuxArmory")
+        self.setWindowTitle("PowerFlow")
         icon = _get_app_icon()
         if not icon.isNull():
             self.setWindowIcon(icon)
@@ -225,7 +230,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(12)
 
-        heading = QLabel("TuxArmory")
+        heading = QLabel("PowerFlow")
         heading.setObjectName("title")
         layout.addWidget(heading)
 
@@ -388,11 +393,11 @@ class MainWindow(QMainWindow):
 
         # Tray icon
         self.tray = QSystemTrayIcon(self)
-        self.tray.setToolTip("TuxArmory")
+        self.tray.setToolTip("PowerFlow")
         if not icon.isNull():
             self.tray.setIcon(icon)
         menu = self.tray.contextMenu() or __import__("PySide6.QtWidgets", fromlist=["QMenu"]).QMenu()
-        show_action = QAction("Open TuxArmory", self)
+        show_action = QAction("Open PowerFlow", self)
         show_action.triggered.connect(self.showNormal)
         menu.addAction(show_action)
         preferences_action = QAction("Settings", self)
@@ -464,7 +469,7 @@ class MainWindow(QMainWindow):
                 f"{self._telemetry_status(reading)}"
             )
             self.update_telemetry_gauges(reading)
-            self.tray.setToolTip(f"TuxArmory · {profile} · GPU {mode}")
+            self.tray.setToolTip(f"PowerFlow · {profile} · GPU {mode}")
             self._availability(power_status.available, gpu_status.available)
         except BackendError as exc:
             self.status_label.setText(f"Status refresh failed: {exc}")
@@ -664,7 +669,7 @@ class MainWindow(QMainWindow):
 
     def edit_settings(self) -> None:
         dialog = QDialog(self)
-        dialog.setWindowTitle("TuxArmory settings")
+        dialog.setWindowTitle("PowerFlow settings")
         layout = QVBoxLayout(dialog)
         minimize = QCheckBox("Minimize to tray when closing")
         minimize.setChecked(self.settings.minimize_to_tray)
@@ -741,9 +746,9 @@ class MainWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
-    app.setApplicationName("tux-armory")
-    app.setApplicationDisplayName("TuxArmory")
-    app.setDesktopFileName("tux-armory")
+    app.setApplicationName("powerflow")
+    app.setApplicationDisplayName("PowerFlow")
+    app.setDesktopFileName("powerflow")
     app.setQuitOnLastWindowClosed(False)
     icon = _get_app_icon()
     if not icon.isNull():

@@ -1,4 +1,4 @@
-"""Subtle multimodal audio feedback for TuxArmory controls and actuation."""
+"""Subtle multimodal audio feedback for PowerFlow controls and actuation."""
 
 import shutil
 import subprocess
