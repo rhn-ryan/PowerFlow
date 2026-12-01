@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "powerflow-linux"
-version = "0.2.1"
+version = "0.2.2"
 description = "Cross-distro Linux power profiles, GPU switching, and hardware controls for gaming laptops"
 readme = "README.md"
 requires-python = ">=3.11"
