@@ -17,12 +17,16 @@ fi
 
 install_desktop() {
     dest="$1"
+    tmp_file=$(mktemp)
+    cp "$source_dir/powerflow.desktop" "$tmp_file"
     if [ -n "$gui_bin" ]; then
-        sed "s|^Exec=.*|Exec=$gui_bin|" "$source_dir/powerflow.desktop" > "$dest"
-        chmod 0644 "$dest"
-    else
-        install -m 0644 "$source_dir/powerflow.desktop" "$dest"
+        sed -i "s|^Exec=.*|Exec=$gui_bin|" "$tmp_file"
     fi
+    if [ -f "$icons_dir/powerflow.svg" ]; then
+        sed -i "s|^Icon=.*|Icon=$icons_dir/powerflow.svg|" "$tmp_file"
+    fi
+    install -m 0644 "$tmp_file" "$dest"
+    rm -f "$tmp_file"
 }
 
 if [ -f "$source_dir/powerflow.desktop" ]; then
@@ -35,6 +39,10 @@ if [ "${1:-}" = "--autostart" ]; then
     if [ -f "$source_dir/powerflow.desktop" ]; then
         install_desktop "$autostart_dir/powerflow.desktop"
     fi
+fi
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "${XDG_DATA_HOME:-"$HOME/.local/share"}/icons/hicolor" >/dev/null 2>&1 || true
 fi
 
 if command -v update-desktop-database >/dev/null 2>&1; then
