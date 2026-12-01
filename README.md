@@ -1,11 +1,11 @@
-# TuxArmory
+# PowerFlow
 
-[![CI](https://github.com/rhn-ryan/TuxArmory/actions/workflows/ci.yml/badge.svg)](https://github.com/rhn-ryan/TuxArmory/actions/workflows/ci.yml)
+[![CI](https://github.com/rhn-ryan/PowerFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/rhn-ryan/PowerFlow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-TuxArmory is a lightweight, cross-distribution Linux hardware and performance control center designed for gaming laptops and workstations. It provides both an intuitive PySide6 desktop interface and a scriptable command-line utility for managing power profiles, GPU switching, battery health thresholds, keyboard backlighting, and live hardware telemetry.
+PowerFlow is a lightweight, cross-distribution Linux hardware and performance control center designed for gaming laptops and workstations. It provides both an intuitive PySide6 desktop interface and a scriptable command-line utility for managing power profiles, GPU switching, battery health thresholds, keyboard backlighting, and live hardware telemetry.
 
-![TuxArmory Preview](https://raw.githubusercontent.com/rhn-ryan/TuxArmory/main/assets/screenshot.png)
+![PowerFlow Preview](https://raw.githubusercontent.com/rhn-ryan/PowerFlow/main/assets/screenshot.png)
 
 ## Features
 
@@ -19,10 +19,13 @@ TuxArmory is a lightweight, cross-distribution Linux hardware and performance co
 ## Installation
 
 ```sh
-# Install base package and CLI
-python -m pip install .
+# Install from PyPI (CLI)
+python -m pip install powerflow-linux
 
-# Install with GUI dependencies
+# Install from PyPI with GUI dependencies
+python -m pip install 'powerflow-linux[gui]'
+
+# Or install from source
 python -m pip install '.[gui]'
 ```
 
@@ -44,24 +47,24 @@ sudo ./install-helper.sh
 
 ```sh
 # View system hardware status
-tux-armory status
+powerflow status
 
 # View and set power profile
-tux-armory profiles
-tux-armory set-profile balanced
+powerflow profiles
+powerflow set-profile balanced
 
 # GPU control
-tux-armory gpu
-tux-armory set-gpu Hybrid
+powerflow gpu
+powerflow set-gpu Hybrid
 
 # Set battery charge limit
-tux-armory set-charge-limit 80
+powerflow set-charge-limit 80
 
 # Keyboard lighting
-tux-armory aura mode "Colour Cycle"
-tux-armory aura brightness 3
+powerflow aura mode "Colour Cycle"
+powerflow aura brightness 3
 ```
 
 ## Architecture
 
-For an overview of the modular backend drivers, sysfs integration, and extension points, see [docs/ARCHITECTURE.md](https://github.com/rhn-ryan/TuxArmory/blob/main/docs/ARCHITECTURE.md).
+For an overview of the modular backend drivers, sysfs integration, and extension points, see [docs/ARCHITECTURE.md](https://github.com/rhn-ryan/PowerFlow/blob/main/docs/ARCHITECTURE.md).

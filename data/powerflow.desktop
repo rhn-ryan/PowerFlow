@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=TuxArmory
+Name=PowerFlow
 Comment=Linux power profile, GPU switching, and hardware controls
-Exec=tux-armory-gui
-Icon=tux-armory
+Exec=powerflow-gui
+Icon=powerflow
 Terminal=false
 Type=Application
 Categories=System;Settings;HardwareSettings;
-StartupWMClass=tux-armory
+StartupWMClass=powerflow
 StartupNotify=true

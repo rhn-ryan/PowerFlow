@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tux-armory"
+name = "powerflow-linux"
 version = "0.2.1"
 description = "Cross-distro Linux power profiles, GPU switching, and hardware controls for gaming laptops"
 readme = "README.md"
@@ -12,25 +12,28 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/rhn-ryan/TuxArmory"
-Documentation = "https://github.com/rhn-ryan/TuxArmory#readme"
-Repository = "https://github.com/rhn-ryan/TuxArmory.git"
-Issues = "https://github.com/rhn-ryan/TuxArmory/issues"
-Changelog = "https://github.com/rhn-ryan/TuxArmory/releases"
+Homepage = "https://github.com/rhn-ryan/PowerFlow"
+Documentation = "https://github.com/rhn-ryan/PowerFlow#readme"
+Repository = "https://github.com/rhn-ryan/PowerFlow.git"
+Issues = "https://github.com/rhn-ryan/PowerFlow/issues"
+Changelog = "https://github.com/rhn-ryan/PowerFlow/releases"
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]
 
 [project.scripts]
-tux-armory = "tux_armory.cli:main"
-tux-armory-gui = "tux_armory.ui:main"
+powerflow = "powerflow.cli:main"
+powerflow-gui = "powerflow.ui:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tux_armory"]
+packages = ["powerflow"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"data/org.tuxarmory.policy" = "share/tux-armory/org.tuxarmory.policy"
-"data/tux-armory-sysfs-helper" = "libexec/tux-armory-sysfs-helper"
-"data/tux-armory.desktop" = "share/applications/tux-armory.desktop"
-"data/tux-armory.svg" = "share/icons/hicolor/scalable/apps/tux-armory.svg"
-"data/install-desktop-entry" = "share/tux-armory/install-desktop-entry"
+"data/org.powerflow.policy" = "share/powerflow/org.powerflow.policy"
+"data/powerflow-sysfs-helper" = "libexec/powerflow-sysfs-helper"
+"data/powerflow.desktop" = "share/applications/powerflow.desktop"
+"data/powerflow.svg" = "share/icons/hicolor/scalable/apps/powerflow.svg"
+"data/install-desktop-entry" = "share/powerflow/install-desktop-entry"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -1,7 +1,7 @@
 import pytest
-from tux_armory.backend.battery import BatteryManager
-from tux_armory.backend.base import BackendError
-from tux_armory.backend.presets import Preset
+from powerflow.backend.battery import BatteryManager
+from powerflow.backend.base import BackendError
+from powerflow.backend.presets import Preset
 
 
 def test_battery_validation_valid_values():
@@ -39,7 +39,7 @@ def test_preset_validation_with_charge_limit():
 
 def test_ui_custom_battery_sync(monkeypatch):
     from PySide6.QtWidgets import QApplication
-    from tux_armory.ui.app import MainWindow
+    from powerflow.ui.app import MainWindow
 
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
@@ -58,7 +58,7 @@ def test_ui_custom_battery_sync(monkeypatch):
 
 
 def test_cli_set_charge_limit_validation(capsys):
-    from tux_armory.cli import main
+    from powerflow.cli import main
 
     with pytest.raises(SystemExit):
         main(["set-charge-limit", "-10"])

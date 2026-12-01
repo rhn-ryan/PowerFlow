@@ -17,7 +17,10 @@ from PySide6.QtWidgets import (
 from ..backend import AuraManager, BatteryManager, FanManager, GpuManager, NvidiaTelemetry, PowerManager, PresetManager
 from ..backend.base import BackendError
 from ..utils.config import Settings
+from .apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
+from .blur_effect import enable_window_blur
 from .launch import DiscoveredApp, discover_applications, launch_on_dgpu
+from .sound_feedback import play_actuation_feedback, play_tactile_click
 
 
 PROFILE_OPTIONS = (
@@ -32,11 +35,16 @@ GPU_OPTIONS = (
 
 
 def _get_app_icon() -> QIcon:
-    for name in ("tux-armory", "lynx-piq"):
+    for name in ("powerflow", "tux-armory", "lynx-piq"):
         icon = QIcon.fromTheme(name)
         if not icon.isNull():
             return icon
     for candidate in (
+        Path.home() / ".local/share/icons/Fluent-purple-light/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/Fluent-purple/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/hicolor/scalable/apps/powerflow.svg",
+        Path.home() / ".local/share/icons/hicolor/64x64/apps/powerflow.png",
+        Path("/usr/share/icons/hicolor/scalable/apps/powerflow.svg"),
         Path.home() / ".local/share/icons/Fluent-purple-light/scalable/apps/tux-armory.svg",
         Path.home() / ".local/share/icons/Fluent-purple/scalable/apps/tux-armory.svg",
         Path.home() / ".local/share/icons/hicolor/scalable/apps/tux-armory.svg",
@@ -47,7 +55,7 @@ def _get_app_icon() -> QIcon:
     ):
         if candidate.exists():
             return QIcon(str(candidate))
-    return QIcon.fromTheme("tux-armory")
+    return QIcon.fromTheme("powerflow")
 
 
 def _temperatures() -> str:
@@ -207,157 +215,14 @@ class MainWindow(QMainWindow):
         self.settings = Settings()
         self.power, self.gpu, self.battery = PowerManager(), GpuManager(), BatteryManager()
         self.aura, self.presets = AuraManager(), PresetManager(power=self.power, gpu=self.gpu, battery=self.battery, aura=AuraManager())
-        self.setWindowTitle("TuxArmory")
+        self.setWindowTitle("PowerFlow")
         icon = _get_app_icon()
         if not icon.isNull():
             self.setWindowIcon(icon)
         self.setMinimumSize(560, 520)
         self.resize(680, 840)
-        self.setStyleSheet("""
-            QMainWindow { background-color: #11151b; }
-            QScrollArea#scrollArea { background-color: #11151b; border: none; }
-            QWidget#rootWidget { background-color: #11151b; }
-            QLabel { background: transparent; color: #e8edf4; font-size: 13px; }
-            QLabel#title { font-size: 22px; font-weight: 700; color: #ffffff; padding-bottom: 2px; }
-            QLabel#section { font-size: 15px; font-weight: 600; color: #ffffff; }
-            QLabel#fieldLabel { font-size: 14px; font-weight: 500; color: #e2e8f0; min-width: 150px; }
-            QLabel#muted { color: #94a3b8; font-size: 12px; }
-            QFrame#card { background-color: #1b222c; border: 1px solid #2d3748; border-radius: 10px; }
-            QPushButton {
-                color: #e8edf4;
-                background-color: #242f3d;
-                border: 1px solid #37475a;
-                border-radius: 8px;
-                padding: 8px 12px;
-                text-align: left;
-                font-size: 13px;
-                font-weight: 500;
-            }
-            QPushButton:hover {
-                background-color: #2e3e52;
-                border-color: #4a5e78;
-            }
-            QPushButton:checked {
-                background-color: #1a365d;
-                border: 2px solid #38bdf8;
-                color: #ffffff;
-                font-weight: 600;
-            }
-            QPushButton:disabled {
-                color: #64748b;
-                background-color: #1a222c;
-                border-color: #273342;
-            }
-            QPushButton#actionButton {
-                text-align: center;
-                font-weight: 600;
-                padding: 6px 14px;
-                min-width: 80px;
-                min-height: 32px;
-            }
-            QPushButton#primaryButton {
-                text-align: center;
-                font-weight: 650;
-                padding: 6px 18px;
-                min-width: 95px;
-                min-height: 32px;
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1d4ed8, stop:1 #2563eb);
-                border: 1px solid #3b82f6;
-                color: #ffffff;
-                border-radius: 8px;
-            }
-            QPushButton#primaryButton:hover {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #3b82f6);
-                border-color: #60a5fa;
-            }
-            QPushButton#primaryButton:pressed {
-                background-color: #1e40af;
-            }
-            QPushButton#launchButton {
-                text-align: center;
-                font-weight: 600;
-                padding: 7px 16px;
-                min-height: 34px;
-            }
-            QProgressBar {
-                background-color: #242f3d;
-                border: 1px solid #37475a;
-                border-radius: 6px;
-                text-align: center;
-                color: #ffffff;
-                font-size: 12px;
-                font-weight: bold;
-                height: 18px;
-            }
-            QProgressBar::chunk {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #3182ce, stop:1 #38bdf8);
-                border-radius: 5px;
-            }
-            QComboBox {
-                background-color: #242f3d;
-                color: #e8edf4;
-                border: 1px solid #37475a;
-                border-radius: 6px;
-                padding: 5px 10px;
-                min-width: 90px;
-                min-height: 24px;
-            }
-            QComboBox::drop-down {
-                border: none;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #1b222c;
-                color: #e8edf4;
-                selection-background-color: #1a365d;
-            }
-            QLineEdit {
-                background-color: #1b2430;
-                color: #f1f5f9;
-                border: 1px solid #334155;
-                border-radius: 6px;
-                padding: 6px 10px;
-                font-size: 13px;
-            }
-            QLineEdit:focus {
-                border: 1px solid #3b82f6;
-                background-color: #202b3a;
-            }
-            QListWidget {
-                background-color: #161e27;
-                color: #e2e8f0;
-                border: 1px solid #293545;
-                border-radius: 8px;
-                padding: 4px;
-            }
-            QListWidget::item {
-                padding: 8px 10px;
-                border-radius: 6px;
-                margin-bottom: 2px;
-            }
-            QListWidget::item:hover {
-                background-color: #222e3d;
-            }
-            QListWidget::item:selected {
-                background-color: #1d4ed8;
-                color: #ffffff;
-            }
-            QScrollBar:vertical {
-                background: #11151b;
-                width: 8px;
-                margin: 0px;
-            }
-            QScrollBar::handle:vertical {
-                background: #2d3748;
-                min-height: 24px;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:vertical:hover {
-                background: #4a5568;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0px;
-            }
-        """)
+        blur_active = enable_window_blur(self)
+        self.setStyleSheet(build_apple_dark_qss(blur_active=blur_active))
 
         root = QWidget()
         root.setObjectName("rootWidget")
@@ -365,7 +230,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(12)
 
-        heading = QLabel("TuxArmory")
+        heading = QLabel("PowerFlow")
         heading.setObjectName("title")
         layout.addWidget(heading)
 
@@ -528,11 +393,11 @@ class MainWindow(QMainWindow):
 
         # Tray icon
         self.tray = QSystemTrayIcon(self)
-        self.tray.setToolTip("TuxArmory")
+        self.tray.setToolTip("PowerFlow")
         if not icon.isNull():
             self.tray.setIcon(icon)
         menu = self.tray.contextMenu() or __import__("PySide6.QtWidgets", fromlist=["QMenu"]).QMenu()
-        show_action = QAction("Open TuxArmory", self)
+        show_action = QAction("Open PowerFlow", self)
         show_action.triggered.connect(self.showNormal)
         menu.addAction(show_action)
         preferences_action = QAction("Settings", self)
@@ -560,22 +425,25 @@ class MainWindow(QMainWindow):
         card = QFrame()
         card.setObjectName("card")
         box = QVBoxLayout(card)
-        box.setContentsMargins(16, 12, 16, 12)
+        box.setContentsMargins(18, 14, 18, 14)
         box.setSpacing(10)
         label = QLabel(title)
         label.setObjectName("section")
         box.addWidget(label)
-        row = QHBoxLayout()
-        row.setSpacing(10)
-        box.addLayout(row)
+        seg_frame = QFrame()
+        seg_frame.setObjectName("segmentedBar")
+        row = QHBoxLayout(seg_frame)
+        row.setContentsMargins(4, 4, 4, 4)
+        row.setSpacing(6)
+        box.addWidget(seg_frame)
         return card, row, []
 
     @staticmethod
     def _add_button(row, buttons: list, text: str, callback) -> None:
         button = QPushButton(text)
         button.setCheckable(True)
-        button.setMinimumHeight(62)
-        button.clicked.connect(callback)
+        button.setMinimumHeight(56)
+        button.clicked.connect(lambda checked=False: (play_tactile_click(), callback(checked)))
         row.addWidget(button)
         buttons.append(button)
 
@@ -601,7 +469,7 @@ class MainWindow(QMainWindow):
                 f"{self._telemetry_status(reading)}"
             )
             self.update_telemetry_gauges(reading)
-            self.tray.setToolTip(f"TuxArmory · {profile} · GPU {mode}")
+            self.tray.setToolTip(f"PowerFlow · {profile} · GPU {mode}")
             self._availability(power_status.available, gpu_status.available)
         except BackendError as exc:
             self.status_label.setText(f"Status refresh failed: {exc}")
@@ -640,10 +508,12 @@ class MainWindow(QMainWindow):
     def show_toast(self, message: str, timeout: int = 3500) -> None:
         self.toast_label.setText(message)
         self.toast_label.adjustSize()
-        self.toast_label.move(max(12, self.width() - self.toast_label.width() - 24), 18)
+        center_x = max(12, int((self.width() - self.toast_label.width()) / 2))
+        self.toast_label.move(center_x, 16)
         self.toast_label.show()
         self.toast_label.raise_()
         self.toast_timer.start(timeout)
+        play_actuation_feedback()
 
     @staticmethod
     def _select(buttons: list, selected: int) -> None:
@@ -799,7 +669,7 @@ class MainWindow(QMainWindow):
 
     def edit_settings(self) -> None:
         dialog = QDialog(self)
-        dialog.setWindowTitle("TuxArmory settings")
+        dialog.setWindowTitle("PowerFlow settings")
         layout = QVBoxLayout(dialog)
         minimize = QCheckBox("Minimize to tray when closing")
         minimize.setChecked(self.settings.minimize_to_tray)
@@ -876,9 +746,9 @@ class MainWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
-    app.setApplicationName("tux-armory")
-    app.setApplicationDisplayName("TuxArmory")
-    app.setDesktopFileName("tux-armory")
+    app.setApplicationName("powerflow")
+    app.setApplicationDisplayName("PowerFlow")
+    app.setDesktopFileName("powerflow")
     app.setQuitOnLastWindowClosed(False)
     icon = _get_app_icon()
     if not icon.isNull():

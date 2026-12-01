@@ -1,10 +1,10 @@
 # Maintainer: Rehan Mansoori <rhn-ryan@users.noreply.github.com>
-pkgname=tux-armory-git
+pkgname=powerflow-git
 pkgver=0.2.0.r0.g3b57118
 pkgrel=1
 pkgdesc="Cross-distro Linux power profiles, GPU switching, and hardware controls for gaming laptops"
 arch=('any')
-url="https://github.com/rhn-ryan/TuxArmory"
+url="https://github.com/rhn-ryan/PowerFlow"
 license=('MIT')
 depends=('python' 'python-pyside6' 'polkit')
 makedepends=('git' 'python-build' 'python-installer' 'python-hatchling')
@@ -13,28 +13,28 @@ optdepends=(
     'supergfxctl: GPU switching daemon for hybrid graphics'
     'envycontrol: GPU switching for NVIDIA Optimus laptops'
 )
-provides=('tux-armory')
-conflicts=('tux-armory')
-source=("git+https://github.com/rhn-ryan/TuxArmory.git")
+provides=('powerflow')
+conflicts=('powerflow')
+source=("git+https://github.com/rhn-ryan/PowerFlow.git")
 sha256sums=('SKIP')
 
 pkgver() {
-    cd "${srcdir}/TuxArmory"
+    cd "${srcdir}/PowerFlow"
     git describe --long --tags 2>/dev/null | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' || printf "0.2.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {
-    cd "${srcdir}/TuxArmory"
+    cd "${srcdir}/PowerFlow"
     python -m build --wheel --no-isolation
 }
 
 package() {
-    cd "${srcdir}/TuxArmory"
+    cd "${srcdir}/PowerFlow"
     python -m installer --destdir="${pkgdir}" dist/*.whl
 
-    install -Dm644 data/tux-armory.desktop "${pkgdir}/usr/share/applications/tux-armory.desktop"
-    install -Dm644 data/tux-armory.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/tux-armory.svg"
-    install -Dm755 data/tux-armory-sysfs-helper "${pkgdir}/usr/libexec/tux-armory-sysfs-helper"
-    install -Dm644 data/org.tuxarmory.policy "${pkgdir}/usr/share/polkit-1/actions/org.tuxarmory.policy"
+    install -Dm644 data/powerflow.desktop "${pkgdir}/usr/share/applications/powerflow.desktop"
+    install -Dm644 data/powerflow.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/powerflow.svg"
+    install -Dm755 data/powerflow-sysfs-helper "${pkgdir}/usr/libexec/powerflow-sysfs-helper"
+    install -Dm644 data/org.powerflow.policy "${pkgdir}/usr/share/polkit-1/actions/org.powerflow.policy"
     install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

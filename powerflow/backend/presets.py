@@ -38,14 +38,17 @@ BUILTIN_PRESETS = {
 class PresetManager:
     def __init__(self, path: Path | str | None = None, *, power=None, gpu=None,
                  battery=None, fan=None, aura=None) -> None:
-        default_path = Path.home() / ".config/tux-armory/presets.json"
-        legacy_path = Path.home() / ".config/lynx-piq/presets.json"
+        default_path = Path.home() / ".config/powerflow/presets.json"
+        legacy_tux_path = Path.home() / ".config/tux-armory/presets.json"
+        legacy_lynx_path = Path.home() / ".config/lynx-piq/presets.json"
         if path:
             self.path = Path(path)
         elif default_path.is_file():
             self.path = default_path
-        elif legacy_path.is_file():
-            self.path = legacy_path
+        elif legacy_tux_path.is_file():
+            self.path = legacy_tux_path
+        elif legacy_lynx_path.is_file():
+            self.path = legacy_lynx_path
         else:
             self.path = default_path
         self.power, self.gpu, self.battery, self.fan, self.aura = power, gpu, battery, fan, aura

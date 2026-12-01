@@ -1,12 +1,12 @@
 import pytest
 from PySide6.QtWidgets import QApplication, QScrollArea
-from tux_armory.ui.app import MainWindow
+from powerflow.ui.app import MainWindow
 
 
 def test_mainwindow_initialization():
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
-    assert window.windowTitle() == "TuxArmory"
+    assert window.windowTitle() == "PowerFlow"
     assert len(window.power_buttons) == 3
     assert len(window.gpu_buttons) == 2
     assert isinstance(window.centralWidget(), QScrollArea)

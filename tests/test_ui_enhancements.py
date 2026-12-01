@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 from PySide6.QtWidgets import QApplication, QProgressBar
 
-from tux_armory.ui.app import MainWindow
-from tux_armory.ui.launch import prime_offload_environment
+from powerflow.ui.app import MainWindow
+from powerflow.ui.launch import prime_offload_environment
 
 
 def window():
@@ -27,7 +27,7 @@ def test_telemetry_gauges_show_temperature_vram_ratio_and_power():
 
 def test_color_swatch_updates_when_rgb_color_is_selected(monkeypatch):
     _, ui = window()
-    monkeypatch.setattr("tux_armory.ui.app.QColorDialog.getColor",
+    monkeypatch.setattr("powerflow.ui.app.QColorDialog.getColor",
                         lambda *args, **kwargs: __import__("PySide6.QtGui", fromlist=["QColor"]).QColor(12, 34, 56))
 
     ui.choose_aura_color()
@@ -58,7 +58,7 @@ def test_prime_offload_environment_sets_render_offload():
 
 
 def test_discover_applications_finds_and_cleans_entries(tmp_path, monkeypatch):
-    from tux_armory.ui.launch import discover_applications
+    from powerflow.ui.launch import discover_applications
 
     app_dir = tmp_path / "applications"
     app_dir.mkdir()
@@ -86,15 +86,15 @@ NoDisplay=true
 
 
 def test_dgpu_launch_dialog_search_and_selection(tmp_path, monkeypatch):
-    from tux_armory.ui.app import DgpuLaunchDialog
-    from tux_armory.ui.launch import DiscoveredApp
+    from powerflow.ui.app import DgpuLaunchDialog
+    from powerflow.ui.launch import DiscoveredApp
 
     _ = QApplication.instance() or QApplication([])
     fake_apps = [
         DiscoveredApp(name="Super Tux Kart", exec_cmd="supertuxkart", icon="supertuxkart", comment="Kart racing"),
         DiscoveredApp(name="Blender 3D", exec_cmd="blender", icon="blender", comment="3D modeling"),
     ]
-    monkeypatch.setattr("tux_armory.ui.app.discover_applications", lambda: fake_apps)
+    monkeypatch.setattr("powerflow.ui.app.discover_applications", lambda: fake_apps)
 
     dialog = DgpuLaunchDialog()
     assert dialog.app_list.count() == 2

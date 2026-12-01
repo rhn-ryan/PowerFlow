@@ -1,4 +1,4 @@
-"""Optional PySide6 desktop interface for TuxArmory."""
+"""Optional PySide6 desktop interface for PowerFlow."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ def main(argv: list[str] | None = None) -> int:
         from .app import main as run
     except ImportError as exc:
         if exc.name and (exc.name == "PySide6" or exc.name.startswith("PySide6.")):
-            raise SystemExit("TuxArmory GUI requires PySide6. Install it with: python -m pip install 'tux-armory[gui]'") from exc
+            raise SystemExit("PowerFlow GUI requires PySide6. Install it with: python -m pip install 'powerflow-linux[gui]'") from exc
         raise
     return run(argv)
 
