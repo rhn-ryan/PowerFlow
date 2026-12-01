@@ -55,3 +55,20 @@ def test_apple_toast_pill_centering(qapp):
     expected_x = int((window.width() - window.toast_label.width()) / 2)
     assert abs(window.toast_label.x() - expected_x) <= 2
     window.close()
+
+
+def test_single_instance_guard_activates_existing_window(qapp):
+    """Verify secondary launches signal the primary instance instead of spawning a second tray icon."""
+    from powerflow.ui.app import _activate_existing_instance, _start_instance_server
+
+    server_name = "powerflow-test-single-instance"
+    window = MainWindow()
+    window.hide()
+    server = _start_instance_server(window, server_name=server_name)
+    try:
+        assert _activate_existing_instance(server_name=server_name) is True
+        qapp.processEvents()
+        assert window.isVisible() is True
+    finally:
+        server.close()
+        window.close()

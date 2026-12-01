@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QIcon
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
@@ -744,8 +745,45 @@ class MainWindow(QMainWindow):
             event.accept()
 
 
+SINGLE_INSTANCE_KEY = "powerflow-single-instance"
+
+
+def _activate_existing_instance(server_name: str = SINGLE_INSTANCE_KEY) -> bool:
+    """If PowerFlow is already running, ask it to show its window and return True."""
+    socket = QLocalSocket()
+    socket.connectToServer(server_name)
+    if socket.waitForConnected(200):
+        socket.write(b"SHOW")
+        socket.waitForBytesWritten(200)
+        socket.disconnectFromServer()
+        return True
+    return False
+
+
+def _start_instance_server(window: MainWindow, server_name: str = SINGLE_INSTANCE_KEY) -> QLocalServer:
+    """Listen for secondary launch requests and bring the existing window to front."""
+    QLocalServer.removeServer(server_name)
+    server = QLocalServer(window)
+
+    def _on_new_connection() -> None:
+        conn = server.nextPendingConnection()
+        if conn is not None:
+            conn.waitForReadyRead(100)
+            conn.close()
+            conn.deleteLater()
+        window.showNormal()
+        window.raise_()
+        window.activateWindow()
+
+    server.newConnection.connect(_on_new_connection)
+    server.listen(server_name)
+    return server
+
+
 def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
+    if _activate_existing_instance():
+        return 0
     app.setApplicationName("powerflow")
     app.setApplicationDisplayName("PowerFlow")
     app.setDesktopFileName("powerflow")
@@ -754,6 +792,7 @@ def main(argv: list[str] | None = None) -> int:
     if not icon.isNull():
         app.setWindowIcon(icon)
     window = MainWindow()
+    window._instance_server = _start_instance_server(window)
     if window.settings.start_minimized and window.tray.isVisible():
         window.hide()
     else:
