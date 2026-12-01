@@ -34,3 +34,6 @@ packages = ["tux_armory"]
 "data/tux-armory.desktop" = "share/applications/tux-armory.desktop"
 "data/tux-armory.svg" = "share/icons/hicolor/scalable/apps/tux-armory.svg"
 "data/install-desktop-entry" = "share/tux-armory/install-desktop-entry"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
