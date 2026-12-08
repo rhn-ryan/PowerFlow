@@ -17,6 +17,7 @@ class Preset:
     charge_limit: int
     fan_settings: dict[str, Any] | None = None
     led_settings: dict[str, Any] | None = None
+    display_scene: str | None = None
 
     def validate(self) -> None:
         if not self.name.strip() or not self.power_profile.strip() or not self.gpu_mode.strip():
@@ -26,6 +27,9 @@ class Preset:
         for field, value in (("fan_settings", self.fan_settings), ("led_settings", self.led_settings)):
             if value is not None and not isinstance(value, dict):
                 raise BackendError(f"Preset {field} must be a JSON object")
+        if self.display_scene is not None:
+            from .display import DisplayScene
+            DisplayScene.from_name(self.display_scene)
 
 
 BUILTIN_PRESETS = {
@@ -37,7 +41,7 @@ BUILTIN_PRESETS = {
 
 class PresetManager:
     def __init__(self, path: Path | str | None = None, *, power=None, gpu=None,
-                 battery=None, fan=None, aura=None) -> None:
+                 battery=None, fan=None, aura=None, display=None) -> None:
         default_path = Path.home() / ".config/powerflow/presets.json"
         legacy_tux_path = Path.home() / ".config/tux-armory/presets.json"
         legacy_lynx_path = Path.home() / ".config/lynx-piq/presets.json"
@@ -51,7 +55,9 @@ class PresetManager:
             self.path = legacy_lynx_path
         else:
             self.path = default_path
-        self.power, self.gpu, self.battery, self.fan, self.aura = power, gpu, battery, fan, aura
+        self.power, self.gpu, self.battery, self.fan, self.aura, self.display = (
+            power, gpu, battery, fan, aura, display
+        )
         self._custom: dict[str, Preset] = {}
         self._read()
 
@@ -66,7 +72,7 @@ class PresetManager:
             for name, item in raw.items():
                 if not isinstance(item, dict):
                     raise ValueError("preset must be an object")
-                preset = Preset(name=name, **item)
+                preset = Preset(**{**item, "name": name})
                 preset.validate()
                 parsed[name] = preset
             self._custom = parsed
@@ -108,4 +114,6 @@ class PresetManager:
             self.fan.set_fan_settings(preset.fan_settings)
         if preset.led_settings is not None and self.aura is not None:
             self.aura.set_led_settings(preset.led_settings)
+        if preset.display_scene is not None and self.display is not None:
+            self.display.set_scene(preset.display_scene)
         return preset

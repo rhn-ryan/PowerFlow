@@ -7,10 +7,16 @@ import os
 from pathlib import Path
 
 from ..backend.base import BackendError
+from ..backend.display import DisplayScene
 
 
 class Settings:
-    DEFAULTS = {"minimize_to_tray": True, "start_minimized": False, "poll_interval": 5}
+    DEFAULTS = {
+        "minimize_to_tray": True,
+        "start_minimized": False,
+        "poll_interval": 5,
+        "display_scene": DisplayScene.DEFAULT.value,
+    }
 
     def __init__(self, path: Path | None = None) -> None:
         base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
@@ -44,6 +50,10 @@ class Settings:
         interval = values["poll_interval"]
         if isinstance(interval, bool) or not isinstance(interval, int) or not 1 <= interval <= 3600:
             raise BackendError("Poll interval must be between 1 and 3600 seconds")
+        scene = values["display_scene"]
+        if not isinstance(scene, str):
+            raise BackendError("Display scene must be a string")
+        values["display_scene"] = DisplayScene.from_name(scene).value
 
     @property
     def minimize_to_tray(self) -> bool:
@@ -56,6 +66,10 @@ class Settings:
     @property
     def poll_interval(self) -> int:
         return self._values["poll_interval"]  # type: ignore[return-value]
+
+    @property
+    def display_scene(self) -> str:
+        return self._values["display_scene"]  # type: ignore[return-value]
 
     def update(self, **changes: object) -> None:
         unknown = changes.keys() - self.DEFAULTS.keys()

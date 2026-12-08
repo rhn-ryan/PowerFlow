@@ -44,7 +44,7 @@ def discover_applications() -> list[DiscoveredApp]:
             continue
         for p in d.glob("*.desktop"):
             try:
-                cp = configparser.ConfigParser(interpolation=None)
+                cp = configparser.ConfigParser(interpolation=None, strict=False)
                 cp.read(p, encoding="utf-8")
                 if not cp.has_section("Desktop Entry"):
                     continue

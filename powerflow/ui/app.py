@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QSpinBox, QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
-from ..backend import AuraManager, BatteryManager, FanManager, GpuManager, NvidiaTelemetry, PowerManager, PresetManager
+from ..backend import AuraManager, BatteryManager, DisplayManager, FanManager, GpuManager, NvidiaTelemetry, PowerManager, PresetManager
 from ..backend.base import BackendError
 from ..utils.config import Settings
 from .apple_theme import APPLE_DARK_QSS, build_apple_dark_qss
@@ -32,6 +32,13 @@ PROFILE_OPTIONS = (
 GPU_OPTIONS = (
     ("Hybrid", ("hybrid",), "Intel + GTX 1650\nOn-demand rendering"),
     ("Integrated", ("integrated",), "Intel UHD only\nBattery saver mode"),
+)
+DISPLAY_SCENE_OPTIONS = (
+    ("Default", ("default",), "sRGB"),
+    ("Vivid", ("vivid",), "Rich"),
+    ("Cinema", ("cinema",), "Warm"),
+    ("Racing", ("racing",), "Clear"),
+    ("Eyecare", ("eyecare",), "Soft"),
 )
 
 
@@ -215,7 +222,14 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = Settings()
         self.power, self.gpu, self.battery = PowerManager(), GpuManager(), BatteryManager()
-        self.aura, self.presets = AuraManager(), PresetManager(power=self.power, gpu=self.gpu, battery=self.battery, aura=AuraManager())
+        self.aura, self.display = AuraManager(), DisplayManager()
+        self.presets = PresetManager(
+            power=self.power,
+            gpu=self.gpu,
+            battery=self.battery,
+            aura=self.aura,
+            display=self.display,
+        )
         self.setWindowTitle("PowerFlow")
         icon = _get_app_icon()
         if not icon.isNull():
@@ -254,6 +268,18 @@ class MainWindow(QMainWindow):
         self.launch_button.clicked.connect(self.launch_dgpu_prompt)
         gpu_card.layout().addWidget(self.launch_button)
         layout.addWidget(gpu_card)
+
+        # Display scene
+        display_card, display_row, self.display_scene_buttons = self._control_card("Display scene")
+        for name, _, detail in DISPLAY_SCENE_OPTIONS:
+            self._add_button(
+                display_row,
+                self.display_scene_buttons,
+                f"{name}\n{detail}",
+                lambda checked=False, n=name: self.set_display_scene(n),
+            )
+            self.display_scene_buttons[-1].setToolTip(self.display.get_scene_preset(name).description)
+        layout.addWidget(display_card)
 
         # Battery charge limit
         battery_card = QFrame()
@@ -457,16 +483,23 @@ class MainWindow(QMainWindow):
         try:
             power_status = self.power.status()
             gpu_status = self.gpu.status()
+            display_status = self.display.status()
             profile = self.power.get_profile() if power_status.available else "Unavailable"
             mode = self.gpu.get_mode() if gpu_status.available else "Unavailable"
             self._select(self.power_buttons, self._find_option(profile, PROFILE_OPTIONS))
             self._select(self.gpu_buttons, self._find_option(mode, GPU_OPTIONS))
+            self._select(self.display_scene_buttons, self._find_option(self.settings.display_scene, DISPLAY_SCENE_OPTIONS))
             profile_info = f"{profile} ({power_status.name})" if power_status.available else f"Unavailable ({power_status.detail})"
             gpu_info = f"{mode} ({gpu_status.name})" if gpu_status.available else f"Unavailable ({gpu_status.detail})"
+            display_info = (
+                f"{self.settings.display_scene} ({display_status.name})"
+                if display_status.available
+                else f"{self.settings.display_scene} (Unavailable)"
+            )
             reading = NvidiaTelemetry().read()
             self.status_label.setText(
                 f"<b>Profile:</b> {profile_info} &nbsp;&nbsp;|&nbsp;&nbsp; <b>GPU:</b> {gpu_info}<br>"
-                f"<b>CPU governors:</b> {_governors()} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Thermals:</b> {_temperatures()}<br>"
+                f"<b>Display:</b> {display_info} &nbsp;&nbsp;|&nbsp;&nbsp; <b>CPU governors:</b> {_governors()} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Thermals:</b> {_temperatures()}<br>"
                 f"{self._telemetry_status(reading)}"
             )
             self.update_telemetry_gauges(reading)
@@ -631,7 +664,9 @@ class MainWindow(QMainWindow):
 
     def apply_preset(self, name: str) -> None:
         try:
-            self.presets.apply(name)
+            preset = self.presets.apply(name)
+            if preset.display_scene is not None:
+                self.settings.update(display_scene=preset.display_scene)
             self.refresh()
             self.show_toast(f"Preset applied: {name}")
         except BackendError as exc:
@@ -721,6 +756,23 @@ class MainWindow(QMainWindow):
             self.refresh()
         except BackendError as exc:
             self.show_toast(f"GPU mode: {exc}")
+
+    def set_display_scene(self, label: str) -> None:
+        try:
+            canonical = self.display.set_scene(label)
+            self.settings.update(display_scene=canonical)
+            self._select(self.display_scene_buttons, self._find_option(canonical, DISPLAY_SCENE_OPTIONS))
+            self.refresh()
+            if canonical == "Default":
+                self.show_toast("Display scene reset to Default")
+            else:
+                self.show_toast(f"Display scene set to {canonical}")
+        except BackendError as exc:
+            self._select(
+                self.display_scene_buttons,
+                self._find_option(self.settings.display_scene, DISPLAY_SCENE_OPTIONS),
+            )
+            self.show_toast(f"Display scene: {exc}")
 
     def launch_dgpu_prompt(self) -> None:
         dialog = DgpuLaunchDialog(self)
